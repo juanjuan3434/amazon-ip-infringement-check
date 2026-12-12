@@ -2,7 +2,7 @@
 
 > 亚马逊选品侵权排查 SOP —— 给一条 Amazon 链接/ASIN + 目标站点，输出 **0–10 分风险评级 + Claim Chart + 「可做 / 不可做」一句话结论**。
 
-一套用于**跨境电商选品阶段**的知识产权风险排查方法（SOP）与配套脚本集，沉淀自 6 个真实案例（宠物用品 / 家居收纳 / 儿童文具 / 美护个护），当前版本 **v4.8**。
+一套用于**跨境电商选品阶段**的知识产权风险排查方法（SOP）与配套脚本集，沉淀自 **8 个真实案例**（宠物用品 / 家居收纳 / 儿童文具 / 美护个护 / 解压玩具 / 个护小家电），当前版本 **v4.9.2**。
 
 ---
 
@@ -66,7 +66,15 @@ git clone https://github.com/juanjuan3434/amazon-ip-infringement-check.git `
 
 > ⚠️ 用 **Download ZIP** 方式时，GitHub 解压出来的目录名会带 `-main` 后缀（`amazon-ip-infringement-check-main`），**建议重命名**为 `amazon-ip-infringement-check` 再放进技能目录，避免技能名不干净。
 
-**运行环境**：Python 3.9+（绝大多数脚本只用标准库；`pdftext.py` 需 `pypdf`，`cmpside.py` / `decf*.py` / `relimgs*.py` 需 `Pillow`）；`amz.js` / `dl*.js` / `fetch*.js` 需 Node 18+（用内置 fetch，无需装包）。需要能访问 Google Patents / USPTO / FreePatentsOnline 等检索站点。
+**运行环境**：Python 3.9+（绝大多数脚本只用标准库；`pdftext.py` 需 `pypdf`，`cmpside.py` / `decf*.py` / `relimgs*.py` / `crop.py` / `mont.py` / `mh.py` 需 `Pillow`）；`amz.js` / `dl*.js` / `fetch*.js` 需 Node 18+（用内置 fetch，无需装包）。需要能访问 Google Patents / USPTO / FreePatentsOnline / **PatSnap Eureka** 等检索站点。
+
+**安装依赖（建议一次装齐，两个包都只在部分脚本用到）**：
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+装完可以用 `python -m pip list | grep -i -E "pillow|pypdf"` 确认；不装也能跑主流程，只是 `pdftext.py`（抽专利 PDF 权利要求）和几个拼图脚本会在用到时报错，`doctor.py` 会提前告诉你缺哪个。
 
 ## 案例数据目录约定（跨机器可移植）
 
@@ -115,8 +123,9 @@ git clone https://github.com/juanjuan3434/amazon-ip-infringement-check.git `
 
 ```
 amazon-ip-infringement-check/
-├── SKILL.md          方法论主体（v4.8，含六案对照与判定主干）
-└── scripts/          31 个可复用脚本
+├── SKILL.md          方法论主体（v4.9.2，含八案对照、判定主干、英国注册外观三段式）
+├── requirements.txt  可选依赖清单（Pillow / pypdf）
+└── scripts/          36 个可复用脚本
 ```
 
 ## 脚本速查
@@ -180,6 +189,17 @@ amazon-ip-infringement-check/
 
 > **两条流水线别混**：USPTO 的附图是 CCITT 传真位图（用 `decode.py`/`sheets.py`）；EP / WIPO 的正文是文字流 PDF（用 `pdftext.py`）。
 
+**制图与文本（v4.9 新增，出证据图必备）**
+
+| 脚本 | 作用 |
+|---|---|
+| `crop.py` | 按**比例**裁剪 + LANCZOS 放大，可指定输出名（`crop.py 源图 输出 "x0,y0,x1,y1" 3.2`）。比 `zoom.py` 可控，多张裁剪不会互相覆盖 |
+| `mont.py` | 多图拼 montage，可设列数与缩略尺寸（一屏扫完 10–15 件候选专利） |
+| `mh.py` | 多图**等高等宽**并排（产品图 vs 专利附图，不拉伸变形，判形最准） |
+| `txt.py` | HTML → 去标签纯文本，带通用导航词黑名单（**PatSnap Eureka** / FPO 正文抽取） |
+
+> 英国站注册外观的「**取号 → 核状态 → 取图纸**」三段式写在 `SKILL.md` 里：UKIPO 的检索页有服务端验证码墙，脚本抓不到；实际走 **PatSnap Eureka**（`https://eureka.patsnap.com/patent-{号}`）读法律状态与权利人，再用 `txt.py` 取正文、从 HTML 里 grep 图纸 PNG 地址。
+
 ## 报告结构（十节）
 
 1. 产品基本信息 → 2. 版权风险 → 3. 发明专利风险 → 4. 专利法律状态 → 5. Claim Chart → 6. 外观设计风险 → 7. 公司主体/维权方 → 8. 历史诉讼 → 9. Amazon 平台风险 → 10. 综合评级与建议
@@ -190,6 +210,9 @@ amazon-ip-infringement-check/
 
 | 版本 | 主要更新 |
 |---|---|
+| **v4.9.2** | **打通英国注册外观的自动化核验**：新增 **PatSnap Eureka** 通道（目前唯一能自动读 GB / US / CN / WO / ID 的**法律状态 / 权利人 / 到期日 / 权利要求 / 图纸 PNG**）；补 **UKIPO 死路清单**（服务端验证码墙，VPN 无解）、**多主体分持同族设计**（任一方都能单独发起投诉）、同小类目注册时间密度；新增 `txt.py`；把「美国发明专利无域外效力」写实（英国站只看 GB/EP(UK)） |
+| **v4.9.1** | **新增第三类判定「专利丛林型公版」**：多工厂 OEM ✅ + ≥9 主体持证 ✅ + 无「自称原版 + 严格执法」✅ → 结论是「**被平台投诉下架的概率高于被判侵权的概率**」，不是法律命中；同时明确 **美国 D 专利在英国站一律无效**、元素类外观、Private Mold 的双刃性；新增 `mont.py` / `mh.py` |
+| **v4.9** | 新增**案七「捏捏乐」**：首个「**IP 干净、但英国合规执法主宰结论**」案（UKRP 为硬性要求 / CE 在 GB 可无限期沿用 / 儿童玩具 EN71）；新增 `crop.py`（按比例裁剪 + 放大，替代会互相覆盖的 `zoom.py`）；六案对照扩为**八案对照** |
 | **v4.8.2** | **公开发布前脱敏**：清除全部 16 处真实 ASIN 与自有品牌名（改为 `B0XXXXXXnn` 占位符，方法论与结论不受影响）；新增 `scripts/doctor.py` 环境自检 |
 | **v4.8.1** | **跨机器可移植**：清除全部 14 处写死的本机路径；脚本改为从**自身所在目录**加载 `g4.py` / `decode.py`；工作目录改由 `IPCHECK_DIR` 环境变量或当前目录决定；补全 `name` / `description` 元数据（让技能能被正确识别与触发）；仓库转为**公开**并采用 **MIT** 许可证 |
 | **v4.8** | 同款侦察的「公版 vs 克隆集群」二分类；原版权利人溯源 + 权利矩阵穷举；「改颜色躲不掉」判据；EP 授权 + GB 指定读法；EPO 通道 |
@@ -197,6 +220,8 @@ amazon-ip-infringement-check/
 | v4.6 | 关联商品轮播 = 同款侦察窗口；异形/瓶型外观专利的有限穷尽策略 |
 | v4.5 | 专利分层判定框架；APEX 机制细节补全 |
 | v4.4 | 已授权发明专利命中时的完整作业流程 |
+
+> 脱敏说明：v4.8.2 已清除 v4.8 及之前案例的 16 处真实 ASIN 与自有品牌名。**v4.9 起新增的两个案例保留了真实 ASIN**（本身是 Amazon 公开 listing，用于复现检索路径）；若要拿去公开发布或商用分享，建议自行替换为 `B0XXXXXXnn` 占位符。
 
 ## 免责声明
 
@@ -210,6 +235,6 @@ amazon-ip-infringement-check/
 
 ## English
 
-A practical SOP + 31 scripts for **Amazon product IP-risk screening** at the sourcing stage: given a listing URL and a target marketplace, it produces a 0–10 risk score, a claim chart against the relevant patents, and a go/no-go conclusion. Covers utility & design patents, copyright, litigation/enforcement, and Amazon platform risk (APEX / RAV). Brands, compliance and supply chain are intentionally out of scope.
+A practical SOP + 36 scripts for **Amazon product IP-risk screening** at the sourcing stage: given a listing URL and a target marketplace, it produces a 0–10 risk score, a claim chart against the relevant patents, and a go/no-go conclusion. Covers utility & design patents, copyright, litigation/enforcement, and Amazon platform risk (APEX / RAV). Brands, compliance and supply chain are intentionally out of scope.
 
-Built and battle-tested over six real cases. Method notes are written in Chinese.
+Built and battle-tested over eight real cases. Method notes are written in Chinese.

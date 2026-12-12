@@ -1,0 +1,11 @@
+# 可选依赖清单（不是所有脚本都要用；不装也能跑主流程，doctor.py 会提示缺哪个）
+#
+#   Pillow —— 图像裁剪 / 拼图 / 并排比对 / 位图解码
+#             被 cmpside.py, decf.py, decf2.py, relimgs.py, relimgs2.py,
+#                crop.py, mont.py, mh.py 使用
+#   pypdf  —— 专利 PDF 抽正文与权利要求（EP / WIPO / 公开申请）
+#             被 pdftext.py 使用
+#
+# 安装：python -m pip install -r requirements.txt
+Pillow>=9.0
+pypdf>=3.0
