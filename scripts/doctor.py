@@ -66,6 +66,8 @@ def check_scripts():
         "evidence.py", "cmpside.py", "mapimg.py", "decf.py", "decf2.py", "pdftext.py",
         "amz.js", "dl.js", "dl_list.js", "dl_list2.js", "dl_ep.js", "fetch_site.js",
         "fetchall.js",
+        # v4.9 起新增：裁剪 / 拼图 / 等高并排 / HTML 转文本
+        "crop.py", "mont.py", "mh.py", "txt.py",
     ]
     missing = [f for f in expected if not os.path.exists(os.path.join(HERE, f))]
     if missing:
